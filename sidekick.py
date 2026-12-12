@@ -12,6 +12,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from phone_location import PhoneLocationAgent
+
 DEFAULT_MODEL = "deepseek/deepseek-chat-v3-0324:free"
 DEFAULT_PROMPT = (
     "You are Sidekick, a concise and helpful assistant. "
@@ -126,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--clear", action="store_true")
     parser.add_argument("--calculate")
     parser.add_argument("--jupyter", action="store_true")
+    parser.add_argument(
+        "--phone-location",
+        metavar="NUMBER",
+        help="look up public numbering metadata for a phone number",
+    )
     args = parser.parse_args(argv)
     config = load_config()
     agent = Sidekick(config)
@@ -147,6 +154,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.jupyter:
             print(json.dumps(agent.jupyter(), indent=2))
+            return 0
+        if args.phone_location:
+            result = PhoneLocationAgent().lookup(args.phone_location)
+            print(json.dumps(result, indent=2) if args.json else (
+                f"Number: {result['number']}\n"
+                f"Country: {result['country']}\n"
+                f"Numbering region: {result['region'] or 'Unavailable'}\n"
+                f"Carrier: {result['carrier'] or 'Unavailable'}\n"
+                f"Time zones: {', '.join(result['time_zones']) or 'Unavailable'}\n"
+                f"Note: {result['limitation']}"
+            ))
             return 0
         if args.prompt:
             answer = agent.ask(args.prompt)
